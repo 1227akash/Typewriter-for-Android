@@ -55,6 +55,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
@@ -137,6 +139,7 @@ fun TypewriterEditor(
 
     val textContent = note?.content ?: ""
     var cursorFractionX by remember { mutableFloatStateOf(0.25f) }
+    var lampOriginYPx by remember { mutableStateOf<Float?>(null) }
     val animatedCapsuleFractionX by animateFloatAsState(
         targetValue = cursorFractionX,
         animationSpec = spring(
@@ -173,7 +176,7 @@ fun TypewriterEditor(
     PaperCanvas(
         settings = settings,
         lampCenterFractionX = animatedCapsuleFractionX,
-        lampCenterFractionY = 0.80f,
+        lampOriginYPx = lampOriginYPx,
         modifier = modifier
     ) {
         Column(
@@ -380,6 +383,9 @@ fun TypewriterEditor(
                         // Glowing orange lamp slit on top of capsule
                         Box(
                             modifier = Modifier
+                                .onGloballyPositioned { coords ->
+                                    lampOriginYPx = coords.positionInRoot().y
+                                }
                                 .width(16.dp)
                                 .height(2.5.dp)
                                 .clip(RoundedCornerShape(50))

@@ -32,7 +32,7 @@ import com.typewriter.android.data.model.TypewriterSettings
 fun PaperCanvas(
     settings: TypewriterSettings,
     lampCenterFractionX: Float = 0.5f,
-    lampCenterFractionY: Float = 0.87f,
+    lampOriginYPx: Float? = null,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -92,7 +92,7 @@ fun PaperCanvas(
                 drawRect(color = darkOverlay)
 
                 val originX = size.width * lampCenterFractionX.coerceIn(0.10f, 0.90f)
-                val originY = size.height * lampCenterFractionY
+                val originY = lampOriginYPx ?: (size.height * 0.87f)
                 val beamSpread = size.width * (0.42f + settings.lampBeamRadius * 0.50f)
                 val topY = size.height * 0.05f
 
