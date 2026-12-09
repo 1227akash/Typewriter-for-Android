@@ -13,15 +13,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import com.typewriter.android.data.model.TypewriterSettings
 
 @Composable
 fun PaperCanvas(
     settings: TypewriterSettings,
     lampCenterFractionX: Float = 0.5f,
-    lampCenterFractionY: Float = 0.72f,
+    lampCenterFractionY: Float = 0.80f,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -62,29 +66,59 @@ fun PaperCanvas(
 
         content()
 
-        // Foreground Night-Writing Desk Lamp Overlay (drawn ON TOP of paper & UI)
+        // Foreground Cone-Shaped Night Lamp Spotlight (drawn ON TOP of paper & UI)
         if (lampAlpha > 0.01f) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val warmColor = Color(
-                    red = 1.0f,
-                    green = 0.86f - (settings.lampWarmth * 0.24f),
-                    blue = 0.62f - (settings.lampWarmth * 0.42f),
-                    alpha = lampAlpha * 0.24f
-                )
-                val darkSurround = Color.Black.copy(alpha = (lampAlpha * 0.86f).coerceIn(0f, 0.92f))
-                val radius = size.maxDimension * (0.28f + settings.lampBeamRadius * 0.42f)
-                val center = Offset(
-                    size.width * lampCenterFractionX.coerceIn(0.15f, 0.85f),
-                    size.height * lampCenterFractionY
+            val darkOverlay = Color.Black.copy(alpha = (lampAlpha * 0.84f).coerceIn(0f, 0.90f))
+            val warmGlow = Color(
+                red = 1.0f,
+                green = 0.84f - (settings.lampWarmth * 0.22f),
+                blue = 0.58f - (settings.lampWarmth * 0.38f),
+                alpha = lampAlpha * 0.28f
+            )
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            ) {
+                // 1. Darken the whole room
+                drawRect(color = darkOverlay)
+
+                // 2. Cut out the upward cone-shaped beam from the capsule's top slit
+                val originX = size.width * lampCenterFractionX.coerceIn(0.10f, 0.90f)
+                val originY = size.height * lampCenterFractionY
+                val beamSpread = size.width * (0.38f + settings.lampBeamRadius * 0.55f)
+                val topY = 0f
+
+                val conePath = Path().apply {
+                    moveTo(originX - 18f, originY)
+                    lineTo(originX - beamSpread, topY)
+                    lineTo(originX + beamSpread, topY)
+                    lineTo(originX + 18f, originY)
+                    close()
+                }
+
+                // Clear darkness inside the cone
+                drawPath(
+                    path = conePath,
+                    brush = Brush.verticalGradient(
+                        0.0f to Color.Black.copy(alpha = 0.25f),
+                        0.55f to Color.Black.copy(alpha = 0.88f),
+                        1.0f to Color.Black,
+                        startY = topY,
+                        endY = originY
+                    ),
+                    blendMode = BlendMode.DstOut
                 )
 
-                drawRect(
+                // Add warm lamp tint inside the cone
+                drawPath(
+                    path = conePath,
                     brush = Brush.radialGradient(
-                        0.0f to warmColor,
-                        0.38f to Color.Transparent,
-                        1.0f to darkSurround,
-                        center = center,
-                        radius = radius
+                        0.0f to warmGlow,
+                        0.75f to Color.Transparent,
+                        center = Offset(originX, originY - 40f),
+                        radius = size.height * 0.45f
                     )
                 )
             }
