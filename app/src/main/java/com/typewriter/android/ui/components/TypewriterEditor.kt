@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,6 +65,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.OffsetMapping
@@ -72,6 +74,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.typewriter.android.R
 import com.typewriter.android.audio.TypewriterSoundEngine
 import com.typewriter.android.data.model.InkStyle
 import com.typewriter.android.data.model.NoteEntity
@@ -86,25 +89,37 @@ import kotlin.math.roundToInt
  */
 private class TypewriterInkTransformation(
     private val baseColor: Color,
-    private val inkStyle: InkStyle
+    private val inkStyle: InkStyle,
+    private val englishFont: FontFamily,
+    private val hindiFont: FontFamily
 ) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
-        if (inkStyle == InkStyle.CLEAN || text.isEmpty()) {
+        if (text.isEmpty()) {
             return TransformedText(text, OffsetMapping.Identity)
         }
         val styled = buildAnnotatedString {
             append(text.text)
             for (i in text.text.indices) {
-                val hash = ((i * 31 + text.text[i].code) % 100) / 100f
-                val minAlpha = when (inkStyle) {
-                    InkStyle.FRESH -> 0.78f
-                    InkStyle.SEASONED -> 0.58f
-                    InkStyle.WORN -> 0.40f
-                    InkStyle.CLEAN -> 1.0f
+                val ch = text.text[i]
+                val isDevanagari = ch in '\u0900'..'\u097F'
+                val charFont = if (isDevanagari) hindiFont else englishFont
+                val charAlpha = if (inkStyle == InkStyle.CLEAN) {
+                    1.0f
+                } else {
+                    val hash = ((i * 31 + ch.code) % 100) / 100f
+                    val minAlpha = when (inkStyle) {
+                        InkStyle.FRESH -> 0.78f
+                        InkStyle.SEASONED -> 0.58f
+                        InkStyle.WORN -> 0.40f
+                        InkStyle.CLEAN -> 1.0f
+                    }
+                    (minAlpha + hash * (1.0f - minAlpha)) * inkStyle.alpha
                 }
-                val charAlpha = (minAlpha + hash * (1.0f - minAlpha)) * inkStyle.alpha
                 addStyle(
-                    style = SpanStyle(color = baseColor.copy(alpha = charAlpha.coerceIn(0.25f, 1f))),
+                    style = SpanStyle(
+                        color = baseColor.copy(alpha = charAlpha.coerceIn(0.25f, 1f)),
+                        fontFamily = charFont
+                    ),
                     start = i,
                     end = i + 1
                 )
@@ -169,8 +184,15 @@ fun TypewriterEditor(
         scrollState.animateScrollTo(scrollState.maxValue)
     }
 
+    val englishTypewriterFont = remember { FontFamily(Font(R.font.typewriter_en)) }
+    val hindiDevanagariFont = remember { FontFamily(Font(R.font.typewriter_hi)) }
     val inkTransformation = remember(settings.paperStyle.inkColor, settings.inkStyle) {
-        TypewriterInkTransformation(settings.paperStyle.inkColor, settings.inkStyle)
+        TypewriterInkTransformation(
+            baseColor = settings.paperStyle.inkColor,
+            inkStyle = settings.inkStyle,
+            englishFont = englishTypewriterFont,
+            hindiFont = hindiDevanagariFont
+        )
     }
 
     PaperCanvas(
@@ -242,6 +264,41 @@ fun TypewriterEditor(
                         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                     )
             ) {
+                // Realistic paper grain, speckles, and organic fibers
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val speckleColor = if (settings.paperStyle.isDark) {
+                        Color.White.copy(alpha = 0.04f)
+                    } else {
+                        Color(0xFF6B5B45).copy(alpha = 0.08f)
+                    }
+                    val fiberColor = if (settings.paperStyle.isDark) {
+                        Color.White.copy(alpha = 0.025f)
+                    } else {
+                        Color(0xFF8C7A60).copy(alpha = 0.06f)
+                    }
+                    for (i in 0 until 260) {
+                        val rx = ((i * 73 + 19) % 997) / 997f
+                        val ry = ((i * 137 + 43) % 991) / 991f
+                        val r = 0.8f + (i % 3) * 0.6f
+                        drawCircle(
+                            color = speckleColor,
+                            radius = r,
+                            center = Offset(rx * size.width, ry * size.height)
+                        )
+                    }
+                    for (i in 0 until 60) {
+                        val rx = ((i * 193 + 11) % 977) / 977f
+                        val ry = ((i * 251 + 29) % 967) / 967f
+                        val dx = ((i % 7) - 3) * 4f
+                        val dy = ((i % 5) - 2) * 3f
+                        drawLine(
+                            color = fiberColor,
+                            start = Offset(rx * size.width, ry * size.height),
+                            end = Offset(rx * size.width + dx, ry * size.height + dy),
+                            strokeWidth = 0.9f
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
