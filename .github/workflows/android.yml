@@ -34,7 +34,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.7
-          name: Typewriter for Android v1.0.7
-          body: "Typewriter for Android v1.0.7 (Realistic paper fibers/speckles, Special Elite typewriter font + Devanagari Hindi font)"
+          tag_name: v1.0.8
+          name: Typewriter for Android v1.0.8
+          body: "Typewriter for Android v1.0.8 (Fix Hindi Devanagari matra & ligature shaping)"
           files: app/build/outputs/apk/release/app-release.apk

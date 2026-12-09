@@ -99,9 +99,17 @@ private class TypewriterInkTransformation(
         }
         val styled = buildAnnotatedString {
             append(text.text)
-            for (i in text.text.indices) {
+            var i = 0
+            while (i < text.text.length) {
                 val ch = text.text[i]
                 val isDevanagari = ch in '\u0900'..'\u097F'
+                // Keep Devanagari words/ligatures together so matras & half-letters shape properly
+                var end = i + 1
+                if (isDevanagari) {
+                    while (end < text.text.length && text.text[end] in '\u0900'..'\u097F') {
+                        end++
+                    }
+                }
                 val charFont = if (isDevanagari) hindiFont else englishFont
                 val charAlpha = if (inkStyle == InkStyle.CLEAN) {
                     1.0f
@@ -121,8 +129,9 @@ private class TypewriterInkTransformation(
                         fontFamily = charFont
                     ),
                     start = i,
-                    end = i + 1
+                    end = end
                 )
+                i = end
             }
         }
         return TransformedText(styled, OffsetMapping.Identity)
