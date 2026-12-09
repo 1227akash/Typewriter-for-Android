@@ -20,6 +20,8 @@ import com.typewriter.android.data.model.TypewriterSettings
 @Composable
 fun PaperCanvas(
     settings: TypewriterSettings,
+    lampCenterFractionX: Float = 0.5f,
+    lampCenterFractionY: Float = 0.45f,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -39,7 +41,6 @@ fun PaperCanvas(
             .fillMaxSize()
             .background(bgColor)
     ) {
-        // Subtle paper curvature & grain overlay
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (settings.paperStyle.isCurved) {
                 val edgeShadow = if (settings.paperStyle.isDark) {
@@ -57,22 +58,25 @@ fun PaperCanvas(
                 )
             }
 
-            // Night-writing desk lamp radial beam
+            // Night-writing desk lamp radial beam following the capsule/cursor
             if (lampAlpha > 0.01f) {
                 val warmColor = Color(
                     red = 1.0f,
                     green = 0.88f - (settings.lampWarmth * 0.22f),
                     blue = 0.68f - (settings.lampWarmth * 0.40f),
-                    alpha = lampAlpha * 0.32f
+                    alpha = lampAlpha * 0.34f
                 )
-                val darkSurround = Color.Black.copy(alpha = lampAlpha * 0.72f)
-                val radius = size.maxDimension * (0.38f + settings.lampBeamRadius * 0.52f)
-                val center = Offset(size.width * 0.5f, size.height * 0.36f)
+                val darkSurround = Color.Black.copy(alpha = lampAlpha * 0.78f)
+                val radius = size.maxDimension * (0.32f + settings.lampBeamRadius * 0.48f)
+                val center = Offset(
+                    size.width * lampCenterFractionX.coerceIn(0.15f, 0.85f),
+                    size.height * lampCenterFractionY
+                )
 
                 drawRect(
                     brush = Brush.radialGradient(
                         0.0f to warmColor,
-                        0.55f to Color.Transparent,
+                        0.45f to Color.Transparent,
                         1.0f to darkSurround,
                         center = center,
                         radius = radius

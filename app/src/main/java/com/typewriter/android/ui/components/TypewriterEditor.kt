@@ -1,16 +1,15 @@
 package com.typewriter.android.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,14 +17,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -36,24 +40,33 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.typewriter.android.audio.TypewriterSoundEngine
-import com.typewriter.android.data.model.FlowerTab
 import com.typewriter.android.data.model.NoteEntity
 import com.typewriter.android.data.model.RailCharm
 import com.typewriter.android.data.model.TypewriterSettings
+import kotlin.math.roundToInt
 
 @Composable
 fun TypewriterEditor(
@@ -69,6 +82,7 @@ fun TypewriterEditor(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val inkColor = settings.paperStyle.inkColor.copy(alpha = settings.inkStyle.alpha)
     val subtleColor = settings.paperStyle.inkColor.copy(alpha = 0.45f)
     val marginDp by animateDpAsState(
@@ -78,87 +92,61 @@ fun TypewriterEditor(
     )
 
     val textContent = note?.content ?: ""
-    val flower = runCatching { FlowerTab.valueOf(note?.flowerTab ?: "") }.getOrDefault(FlowerTab.NONE)
+    var cursorFractionX by remember { mutableFloatStateOf(0.25f) }
+    val animatedCapsuleFractionX by animateFloatAsState(
+        targetValue = cursorFractionX,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "capsuleX"
+    )
 
-    PaperCanvas(settings = settings, modifier = modifier) {
+    PaperCanvas(
+        settings = settings,
+        lampCenterFractionX = animatedCapsuleFractionX,
+        lampCenterFractionY = 0.44f,
+        modifier = modifier
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .navigationBarsPadding()
                 .imePadding()
         ) {
-            // Top Mechanical Rail
+            // Top Bar (Back/Archive, Unlimited Counter, Share)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onOpenLibrary) {
-                        Icon(
-                            imageVector = Icons.Outlined.FolderOpen,
-                            contentDescription = "Library",
-                            tint = inkColor
-                        )
-                    }
-
-                    if (settings.railCharm != RailCharm.NONE) {
-                        Text(
-                            text = settings.railCharm.symbol,
-                            fontSize = 16.sp,
-                            modifier = Modifier.padding(end = 6.dp)
-                        )
-                    }
-
-                    // Moving Capsule Indicator
-                    AnimatedVisibility(
-                        visible = settings.showCapsule,
-                        enter = fadeIn(),
-                        exit = fadeOut()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(inkColor.copy(alpha = 0.08f))
-                                .border(0.75.dp, subtleColor.copy(alpha = 0.35f), RoundedCornerShape(50))
-                                .clickable { onOpenLibrary() }
-                                .padding(horizontal = 12.dp, vertical = 5.dp)
-                        ) {
-                            val dividerLabel = note?.dividerName ?: "Journal"
-                            val words = note?.wordCount ?: 0
-                            val flowerPrefix = if (flower != FlowerTab.NONE) "${flower.symbol} " else ""
-                            Text(
-                                text = "$flowerPrefix$dividerLabel · ${words}w",
-                                color = inkColor.copy(alpha = 0.78f),
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
+                IconButton(onClick = onOpenLibrary) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "Archive",
+                        tint = inkColor
+                    )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onToggleLamp) {
-                        Icon(
-                            imageVector = Icons.Outlined.Lightbulb,
-                            contentDescription = "Night Lamp",
-                            tint = if (settings.nightLampEnabled) {
-                                androidx.compose.ui.graphics.Color(0xFFD49234)
-                            } else {
-                                inkColor
-                            }
+                    if (settings.railCharm != RailCharm.NONE) {
+                        Text(
+                            text = settings.railCharm.symbol,
+                            fontSize = 15.sp,
+                            modifier = Modifier.padding(end = 8.dp)
                         )
                     }
-                    IconButton(onClick = onOpenStudio) {
-                        Icon(
-                            imageVector = Icons.Outlined.Tune,
-                            contentDescription = "Studio Settings",
-                            tint = inkColor
-                        )
-                    }
+                    Text(
+                        text = "${textContent.length} / ∞",
+                        color = inkColor.copy(alpha = 0.72f),
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(Modifier.width(6.dp))
                     IconButton(onClick = onShareNote) {
                         Icon(
                             imageVector = Icons.Outlined.Share,
@@ -166,76 +154,177 @@ fun TypewriterEditor(
                             tint = inkColor
                         )
                     }
-                    IconButton(onClick = onNewNote) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = "New Page",
-                            tint = inkColor
-                        )
-                    }
                 }
             }
 
-            // Paper Writing Area
+            // Curved Top Paper Sheet
             val scrollState = rememberScrollState()
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = marginDp, vertical = 16.dp)
+                    .padding(horizontal = 6.dp)
+                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                    .background(settings.paperStyle.backgroundColor)
+                    .border(
+                        width = 0.5.dp,
+                        color = subtleColor.copy(alpha = 0.18f),
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                    )
             ) {
-                if (textContent.isEmpty()) {
-                    Text(
-                        text = "Begin typing on fresh paper...",
-                        color = subtleColor,
-                        fontSize = settings.textSizeSp.sp,
-                        fontFamily = FontFamily.Monospace,
-                        lineHeight = (settings.textSizeSp * 1.55f).sp
-                    )
-                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = marginDp, vertical = 24.dp)
+                ) {
+                    if (textContent.isEmpty()) {
+                        Text(
+                            text = "Begin here...",
+                            color = subtleColor,
+                            fontSize = settings.textSizeSp.sp,
+                            fontFamily = FontFamily.Monospace,
+                            lineHeight = (settings.textSizeSp * 1.55f).sp
+                        )
+                    }
 
-                val inkShadow = if (settings.inkStyle.jitterPx > 0f) {
-                    Shadow(
-                        color = inkColor.copy(alpha = 0.25f),
-                        offset = Offset(settings.inkStyle.jitterPx, settings.inkStyle.jitterPx),
-                        blurRadius = settings.inkStyle.jitterPx * 1.4f
-                    )
-                } else {
-                    null
-                }
+                    val inkShadow = if (settings.inkStyle.jitterPx > 0f) {
+                        Shadow(
+                            color = inkColor.copy(alpha = 0.25f),
+                            offset = Offset(settings.inkStyle.jitterPx, settings.inkStyle.jitterPx),
+                            blurRadius = settings.inkStyle.jitterPx * 1.4f
+                        )
+                    } else {
+                        null
+                    }
 
-                BasicTextField(
-                    value = textContent,
-                    onValueChange = { updated ->
-                        if (updated != textContent) {
-                            if (settings.hapticEnabled) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                            if (settings.soundEnabled) {
-                                when {
-                                    updated.length < textContent.length -> soundEngine.playBackspace()
-                                    updated.endsWith("\n") && !textContent.endsWith("\n") -> soundEngine.playCarriageReturn()
-                                    updated.endsWith(" ") && !textContent.endsWith(" ") -> soundEngine.playSpace()
-                                    else -> soundEngine.playKey()
+                    BasicTextField(
+                        value = textContent,
+                        onValueChange = { updated ->
+                            if (updated != textContent) {
+                                if (settings.hapticEnabled) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
+                                if (settings.soundEnabled) {
+                                    when {
+                                        updated.length < textContent.length -> soundEngine.playBackspace()
+                                        updated.endsWith("\n") && !textContent.endsWith("\n") -> soundEngine.playCarriageReturn()
+                                        updated.endsWith(" ") && !textContent.endsWith(" ") -> soundEngine.playSpace()
+                                        else -> soundEngine.playKey()
+                                    }
+                                }
+                                onContentChange(updated)
                             }
-                            onContentChange(updated)
-                        }
-                    },
-                    textStyle = TextStyle(
-                        color = inkColor,
-                        fontSize = settings.textSizeSp.sp,
-                        fontFamily = FontFamily.Monospace,
-                        lineHeight = (settings.textSizeSp * 1.55f).sp,
-                        shadow = inkShadow
-                    ),
-                    cursorBrush = SolidColor(inkColor),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                        },
+                        onTextLayout = { layoutResult: TextLayoutResult ->
+                            val endOffset = textContent.length
+                            val cursorRect = layoutResult.getCursorRect(endOffset)
+                            val totalWidth = layoutResult.size.width.toFloat().coerceAtLeast(1f)
+                            cursorFractionX = (cursorRect.left / totalWidth).coerceIn(0.08f, 0.92f)
+                        },
+                        textStyle = TextStyle(
+                            color = inkColor,
+                            fontSize = settings.textSizeSp.sp,
+                            fontFamily = FontFamily.Monospace,
+                            lineHeight = (settings.textSizeSp * 1.55f).sp,
+                            shadow = inkShadow
+                        ),
+                        cursorBrush = SolidColor(inkColor),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            // Mechanical Horizontal Rail + Moving Capsule
+            if (settings.showCapsule) {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(42.dp)
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    val railWidthPx = with(density) { maxWidth.toPx() }
+                    val capsuleWidthDp = 64.dp
+                    val capsuleWidthPx = with(density) { capsuleWidthDp.toPx() }
+                    val maxTravelPx = (railWidthPx - capsuleWidthPx).coerceAtLeast(0f)
+                    val capsuleOffsetPx = (animatedCapsuleFractionX * maxTravelPx).roundToInt()
+
+                    // Dark metallic rod
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0xFF3A3634), Color(0xFF181615), Color(0xFF2E2A28))
+                                )
+                            )
+                    )
+
+                    // Moving 3D Capsule
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(capsuleOffsetPx, 0) }
+                            .width(capsuleWidthDp)
+                            .height(26.dp)
+                            .shadow(6.dp, RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                if (settings.paperStyle.isDark || settings.nightLampEnabled) {
+                                    Color(0xFF3A3532)
+                                } else {
+                                    Color(0xFFE6DDD6)
+                                }
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = Color.Black.copy(alpha = 0.28f),
+                                shape = RoundedCornerShape(50)
+                            )
+                            .clickable { onOpenStudio() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            repeat(3) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(3.5.dp)
+                                        .clip(CircleShape)
+                                        .background(inkColor.copy(alpha = 0.55f))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Bottom Accessory Toolbar (above keyboard)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onOpenLibrary) {
+                    Icon(Icons.Outlined.FolderOpen, contentDescription = "Library", tint = inkColor)
+                }
+                IconButton(onClick = onToggleLamp) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lightbulb,
+                        contentDescription = "Night Lamp",
+                        tint = if (settings.nightLampEnabled) Color(0xFFD49234) else inkColor
+                    )
+                }
+                IconButton(onClick = onOpenStudio) {
+                    Icon(Icons.Outlined.Tune, contentDescription = "Studio", tint = inkColor)
+                }
+                IconButton(onClick = onNewNote) {
+                    Icon(Icons.Outlined.Add, contentDescription = "New Page", tint = inkColor)
+                }
+            }
         }
     }
 }
