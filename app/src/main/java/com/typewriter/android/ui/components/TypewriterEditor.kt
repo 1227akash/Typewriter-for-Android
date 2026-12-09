@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -102,10 +103,15 @@ fun TypewriterEditor(
         label = "capsuleX"
     )
 
+    val scrollState = rememberScrollState()
+    LaunchedEffect(textContent.length) {
+        scrollState.animateScrollTo(scrollState.maxValue)
+    }
+
     PaperCanvas(
         settings = settings,
         lampCenterFractionX = animatedCapsuleFractionX,
-        lampCenterFractionY = 0.44f,
+        lampCenterFractionY = 0.48f,
         modifier = modifier
     ) {
         Column(
@@ -157,8 +163,7 @@ fun TypewriterEditor(
                 }
             }
 
-            // Curved Top Paper Sheet
-            val scrollState = rememberScrollState()
+            // Curved Top Paper Sheet synced right above the mechanical bar
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -176,7 +181,8 @@ fun TypewriterEditor(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(scrollState)
-                        .padding(horizontal = marginDp, vertical = 24.dp)
+                        .padding(horizontal = marginDp, vertical = 20.dp),
+                    contentAlignment = Alignment.BottomStart
                 ) {
                     if (textContent.isEmpty()) {
                         Text(
@@ -220,7 +226,7 @@ fun TypewriterEditor(
                             val endOffset = textContent.length
                             val cursorRect = layoutResult.getCursorRect(endOffset)
                             val totalWidth = layoutResult.size.width.toFloat().coerceAtLeast(1f)
-                            cursorFractionX = (cursorRect.left / totalWidth).coerceIn(0.08f, 0.92f)
+                            cursorFractionX = (cursorRect.left / totalWidth).coerceIn(0.06f, 0.94f)
                         },
                         textStyle = TextStyle(
                             color = inkColor,
@@ -235,12 +241,12 @@ fun TypewriterEditor(
                 }
             }
 
-            // Mechanical Horizontal Rail + Moving Capsule
+            // Mechanical Horizontal Rail + Moving Capsule + Vertical T-Bar Hammer
             if (settings.showCapsule) {
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(42.dp)
+                        .height(44.dp)
                         .padding(horizontal = 8.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -263,37 +269,57 @@ fun TypewriterEditor(
                             )
                     )
 
-                    // Moving 3D Capsule
-                    Box(
+                    // Moving 3D Capsule + T-bar hammer pointing at active words
+                    Column(
                         modifier = Modifier
-                            .offset { IntOffset(capsuleOffsetPx, 0) }
-                            .width(capsuleWidthDp)
-                            .height(26.dp)
-                            .shadow(6.dp, RoundedCornerShape(50))
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                if (settings.paperStyle.isDark || settings.nightLampEnabled) {
-                                    Color(0xFF3A3532)
-                                } else {
-                                    Color(0xFFE6DDD6)
-                                }
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = Color.Black.copy(alpha = 0.28f),
-                                shape = RoundedCornerShape(50)
-                            )
-                            .clickable { onOpenStudio() },
-                        contentAlignment = Alignment.Center
+                            .offset { IntOffset(capsuleOffsetPx, -4) }
+                            .width(capsuleWidthDp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            repeat(3) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(3.5.dp)
-                                        .clip(CircleShape)
-                                        .background(inkColor.copy(alpha = 0.55f))
+                        // T-bar hammer
+                        Box(
+                            modifier = Modifier
+                                .width(12.dp)
+                                .height(3.dp)
+                                .background(Color(0xFF2A2624), RoundedCornerShape(2.dp))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .height(5.dp)
+                                .background(Color(0xFF2A2624))
+                        )
+                        // Pill capsule
+                        Box(
+                            modifier = Modifier
+                                .width(capsuleWidthDp)
+                                .height(26.dp)
+                                .shadow(6.dp, RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (settings.paperStyle.isDark || settings.nightLampEnabled) {
+                                        Color(0xFF3A3532)
+                                    } else {
+                                        Color(0xFFE6DDD6)
+                                    }
                                 )
+                                .border(
+                                    width = 1.dp,
+                                    color = Color.Black.copy(alpha = 0.28f),
+                                    shape = RoundedCornerShape(50)
+                                )
+                                .clickable { onOpenStudio() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                repeat(3) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(3.5.dp)
+                                            .clip(CircleShape)
+                                            .background(inkColor.copy(alpha = 0.55f))
+                                    )
+                                }
                             }
                         }
                     }

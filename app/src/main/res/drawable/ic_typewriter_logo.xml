@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Warm vintage paper background -->
+    <path
+        android:fillColor="#F4EFE4"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- Paper sheet sticking out of typewriter -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#231F20"
+        android:strokeWidth="2.5"
+        android:pathData="M34,20h40v28h-40z" />
+    <!-- Typed lines on paper -->
+    <path
+        android:strokeColor="#231F20"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M40,28h28M40,34h22M40,40h14" />
+    <!-- Typewriter platen roller -->
+    <path
+        android:fillColor="#231F20"
+        android:pathData="M24,46h60a3,3 0 0,1 3,3v4a3,3 0 0,1 -3,3h-60a3,3 0 0,1 -3,-3v-4a3,3 0 0,1 3,-3z" />
+    <!-- Typewriter body -->
+    <path
+        android:fillColor="#3A3532"
+        android:pathData="M22,56h64c3.3,0 6,2.7 6,6v20c0,3.3 -2.7,6 -6,6H22c-3.3,0 -6,-2.7 -6,-6V62c0,-3.3 2.7,-6 6,-6z" />
+    <!-- Key rows -->
+    <path
+        android:fillColor="#E6DDD6"
+        android:pathData="M26,64h8v6h-8zM38,64h8v6h-8zM50,64h8v6h-8zM62,64h8v6h-8zM74,64h8v6h-8z" />
+    <path
+        android:fillColor="#E6DDD6"
+        android:pathData="M30,74h8v6h-8zM42,74h24v6h-24zM70,74h8v6h-8z" />
+</vector>
