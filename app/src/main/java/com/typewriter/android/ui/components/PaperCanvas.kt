@@ -1,5 +1,8 @@
 package com.typewriter.android.ui.components
 
+import android.graphics.BlurMaskFilter
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -18,14 +21,18 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import com.typewriter.android.data.model.TypewriterSettings
 
 @Composable
 fun PaperCanvas(
     settings: TypewriterSettings,
     lampCenterFractionX: Float = 0.5f,
-    lampCenterFractionY: Float = 0.80f,
+    lampCenterFractionY: Float = 0.87f,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -66,14 +73,14 @@ fun PaperCanvas(
 
         content()
 
-        // Foreground Cone-Shaped Night Lamp Spotlight (drawn ON TOP of paper & UI)
+        // Foreground Soft-Feathered Cone Night Lamp Spotlight
         if (lampAlpha > 0.01f) {
-            val darkOverlay = Color.Black.copy(alpha = (lampAlpha * 0.84f).coerceIn(0f, 0.90f))
+            val darkOverlay = Color.Black.copy(alpha = (lampAlpha * 0.85f).coerceIn(0f, 0.90f))
             val warmGlow = Color(
                 red = 1.0f,
                 green = 0.84f - (settings.lampWarmth * 0.22f),
                 blue = 0.58f - (settings.lampWarmth * 0.38f),
-                alpha = lampAlpha * 0.28f
+                alpha = lampAlpha * 0.30f
             )
 
             Canvas(
@@ -81,45 +88,54 @@ fun PaperCanvas(
                     .fillMaxSize()
                     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             ) {
-                // 1. Darken the whole room
+                // 1. Darken the room
                 drawRect(color = darkOverlay)
 
-                // 2. Cut out the upward cone-shaped beam from the capsule's top slit
                 val originX = size.width * lampCenterFractionX.coerceIn(0.10f, 0.90f)
                 val originY = size.height * lampCenterFractionY
-                val beamSpread = size.width * (0.38f + settings.lampBeamRadius * 0.55f)
-                val topY = 0f
+                val beamSpread = size.width * (0.42f + settings.lampBeamRadius * 0.50f)
+                val topY = size.height * 0.05f
 
                 val conePath = Path().apply {
-                    moveTo(originX - 18f, originY)
+                    moveTo(originX - 16f, originY)
                     lineTo(originX - beamSpread, topY)
                     lineTo(originX + beamSpread, topY)
-                    lineTo(originX + 18f, originY)
+                    lineTo(originX + 16f, originY)
                     close()
                 }
 
-                // Clear darkness inside the cone
-                drawPath(
-                    path = conePath,
-                    brush = Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.25f),
-                        0.55f to Color.Black.copy(alpha = 0.88f),
-                        1.0f to Color.Black,
-                        startY = topY,
-                        endY = originY
-                    ),
-                    blendMode = BlendMode.DstOut
-                )
+                // 2. Soft-feathered DstOut cutout with distance fade
+                drawIntoCanvas { canvas ->
+                    val cutoutPaint = android.graphics.Paint().apply {
+                        isAntiAlias = true
+                        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT)
+                        maskFilter = BlurMaskFilter(72f, BlurMaskFilter.Blur.NORMAL)
+                        shader = LinearGradient(
+                            originX, originY,
+                            originX, topY,
+                            intArrayOf(
+                                Color.Black.toArgb(),
+                                Color.Black.copy(alpha = 0.78f).toArgb(),
+                                Color.Black.copy(alpha = 0.25f).toArgb(),
+                                Color.Transparent.toArgb()
+                            ),
+                            floatArrayOf(0f, 0.35f, 0.72f, 1f),
+                            Shader.TileMode.CLAMP
+                        )
+                    }
+                    canvas.nativeCanvas.drawPath(conePath.asAndroidPath(), cutoutPaint)
+                }
 
-                // Add warm lamp tint inside the cone
-                drawPath(
-                    path = conePath,
+                // 3. Soft warm glow near the capsule slit fading upward
+                drawRect(
                     brush = Brush.radialGradient(
                         0.0f to warmGlow,
-                        0.75f to Color.Transparent,
-                        center = Offset(originX, originY - 40f),
-                        radius = size.height * 0.45f
-                    )
+                        0.55f to warmGlow.copy(alpha = warmGlow.alpha * 0.35f),
+                        1.0f to Color.Transparent,
+                        center = Offset(originX, originY - 30f),
+                        radius = size.height * 0.42f
+                    ),
+                    blendMode = BlendMode.SrcOver
                 )
             }
         }
