@@ -25,6 +25,7 @@ class SettingsRepository(private val context: Context) {
         val TEXT_SIZE_SP = floatPreferencesKey("text_size_sp")
         val MARGIN_DP = floatPreferencesKey("margin_dp")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
+        val SOUND_VOLUME = floatPreferencesKey("sound_volume")
         val HAPTIC_ENABLED = booleanPreferencesKey("haptic_enabled")
         val NIGHT_LAMP_ENABLED = booleanPreferencesKey("night_lamp_enabled")
         val LAMP_WARMTH = floatPreferencesKey("lamp_warmth")
@@ -43,6 +44,7 @@ class SettingsRepository(private val context: Context) {
             textSizeSp = prefs[Keys.TEXT_SIZE_SP] ?: 17f,
             marginDp = prefs[Keys.MARGIN_DP] ?: 24f,
             soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
+            soundVolume = prefs[Keys.SOUND_VOLUME] ?: 0.35f,
             hapticEnabled = prefs[Keys.HAPTIC_ENABLED] ?: true,
             nightLampEnabled = prefs[Keys.NIGHT_LAMP_ENABLED] ?: false,
             lampWarmth = prefs[Keys.LAMP_WARMTH] ?: 0.65f,
@@ -64,6 +66,7 @@ class SettingsRepository(private val context: Context) {
                 textSizeSp = prefs[Keys.TEXT_SIZE_SP] ?: 17f,
                 marginDp = prefs[Keys.MARGIN_DP] ?: 24f,
                 soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
+                soundVolume = prefs[Keys.SOUND_VOLUME] ?: 0.35f,
                 hapticEnabled = prefs[Keys.HAPTIC_ENABLED] ?: true,
                 nightLampEnabled = prefs[Keys.NIGHT_LAMP_ENABLED] ?: false,
                 lampWarmth = prefs[Keys.LAMP_WARMTH] ?: 0.65f,
@@ -79,6 +82,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.TEXT_SIZE_SP] = updated.textSizeSp
             prefs[Keys.MARGIN_DP] = updated.marginDp
             prefs[Keys.SOUND_ENABLED] = updated.soundEnabled
+            prefs[Keys.SOUND_VOLUME] = updated.soundVolume
             prefs[Keys.HAPTIC_ENABLED] = updated.hapticEnabled
             prefs[Keys.NIGHT_LAMP_ENABLED] = updated.nightLampEnabled
             prefs[Keys.LAMP_WARMTH] = updated.lampWarmth

@@ -212,11 +212,12 @@ fun TypewriterEditor(
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
                                 if (settings.soundEnabled) {
+                                    val vol = settings.soundVolume
                                     when {
-                                        updated.length < textContent.length -> soundEngine.playBackspace()
-                                        updated.endsWith("\n") && !textContent.endsWith("\n") -> soundEngine.playCarriageReturn()
-                                        updated.endsWith(" ") && !textContent.endsWith(" ") -> soundEngine.playSpace()
-                                        else -> soundEngine.playKey()
+                                        updated.length < textContent.length -> soundEngine.playBackspace(vol)
+                                        updated.endsWith("\n") && !textContent.endsWith("\n") -> soundEngine.playCarriageReturn(vol)
+                                        updated.endsWith(" ") && !textContent.endsWith(" ") -> soundEngine.playSpace(vol)
+                                        else -> soundEngine.playKey(vol)
                                     }
                                 }
                                 onContentChange(updated)

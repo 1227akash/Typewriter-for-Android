@@ -22,12 +22,12 @@ class TypewriterSoundEngine {
     private val backspaceSamples: ShortArray by lazy { generateKeyClick(baseFreq = 1100.0, durationMs = 20) }
     private val carriageReturnSamples: ShortArray by lazy { generateCarriageDing(durationMs = 260) }
 
-    fun playKey() = playAsync(keyClickSamples)
-    fun playSpace() = playAsync(spaceClickSamples)
-    fun playBackspace() = playAsync(backspaceSamples)
-    fun playCarriageReturn() = playAsync(carriageReturnSamples)
+    fun playKey(volume: Float = 0.35f) = playAsync(keyClickSamples, volume)
+    fun playSpace(volume: Float = 0.35f) = playAsync(spaceClickSamples, volume)
+    fun playBackspace(volume: Float = 0.35f) = playAsync(backspaceSamples, volume)
+    fun playCarriageReturn(volume: Float = 0.35f) = playAsync(carriageReturnSamples, volume)
 
-    private fun playAsync(samples: ShortArray) {
+    private fun playAsync(samples: ShortArray, volume: Float) {
         scope.launch {
             runCatching {
                 val track = AudioTrack.Builder()
@@ -48,6 +48,7 @@ class TypewriterSoundEngine {
                     .setBufferSizeInBytes(samples.size * 2)
                     .build()
 
+                track.setVolume(volume.coerceIn(0f, 1f))
                 track.write(samples, 0, samples.size)
                 track.play()
                 Thread.sleep((samples.size * 1000L / sampleRate) + 30L)

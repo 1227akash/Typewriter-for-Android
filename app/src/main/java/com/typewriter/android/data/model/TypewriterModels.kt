@@ -61,6 +61,7 @@ data class TypewriterSettings(
     val textSizeSp: Float = 17f,
     val marginDp: Float = 24f,
     val soundEnabled: Boolean = true,
+    val soundVolume: Float = 0.35f,
     val hapticEnabled: Boolean = true,
     val nightLampEnabled: Boolean = false,
     val lampWarmth: Float = 0.65f,

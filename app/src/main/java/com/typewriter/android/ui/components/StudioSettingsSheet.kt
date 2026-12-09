@@ -145,6 +145,14 @@ fun StudioSettingsSheet(
                 checked = settings.soundEnabled,
                 onCheckedChange = { c -> onUpdateSettings { it.copy(soundEnabled = c) } }
             )
+            if (settings.soundEnabled) {
+                Text("Sound Volume: ${(settings.soundVolume * 100).toInt()}%", fontSize = 13.sp)
+                Slider(
+                    value = settings.soundVolume,
+                    onValueChange = { v -> onUpdateSettings { it.copy(soundVolume = v) } },
+                    valueRange = 0.05f..1.0f
+                )
+            }
             SettingToggleRow(
                 title = "Haptic Keystrokes",
                 checked = settings.hapticEnabled,

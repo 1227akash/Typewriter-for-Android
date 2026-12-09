@@ -34,7 +34,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2
-          name: Typewriter for Android v1.0.2
-          body: "Typewriter for Android v1.0.2 (Optimized Release APK)"
+          tag_name: v1.0.3
+          name: Typewriter for Android v1.0.3
+          body: "Typewriter for Android v1.0.3 (Night Lamp overlay + Sound Volume slider)"
           files: app/build/outputs/apk/release/app-release.apk

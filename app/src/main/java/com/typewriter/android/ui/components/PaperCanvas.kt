@@ -21,7 +21,7 @@ import com.typewriter.android.data.model.TypewriterSettings
 fun PaperCanvas(
     settings: TypewriterSettings,
     lampCenterFractionX: Float = 0.5f,
-    lampCenterFractionY: Float = 0.45f,
+    lampCenterFractionY: Float = 0.72f,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -41,6 +41,7 @@ fun PaperCanvas(
             .fillMaxSize()
             .background(bgColor)
     ) {
+        // Background paper curvature shading
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (settings.paperStyle.isCurved) {
                 val edgeShadow = if (settings.paperStyle.isDark) {
@@ -57,17 +58,21 @@ fun PaperCanvas(
                     )
                 )
             }
+        }
 
-            // Night-writing desk lamp radial beam following the capsule/cursor
-            if (lampAlpha > 0.01f) {
+        content()
+
+        // Foreground Night-Writing Desk Lamp Overlay (drawn ON TOP of paper & UI)
+        if (lampAlpha > 0.01f) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
                 val warmColor = Color(
                     red = 1.0f,
-                    green = 0.88f - (settings.lampWarmth * 0.22f),
-                    blue = 0.68f - (settings.lampWarmth * 0.40f),
-                    alpha = lampAlpha * 0.34f
+                    green = 0.86f - (settings.lampWarmth * 0.24f),
+                    blue = 0.62f - (settings.lampWarmth * 0.42f),
+                    alpha = lampAlpha * 0.24f
                 )
-                val darkSurround = Color.Black.copy(alpha = lampAlpha * 0.78f)
-                val radius = size.maxDimension * (0.32f + settings.lampBeamRadius * 0.48f)
+                val darkSurround = Color.Black.copy(alpha = (lampAlpha * 0.86f).coerceIn(0f, 0.92f))
+                val radius = size.maxDimension * (0.28f + settings.lampBeamRadius * 0.42f)
                 val center = Offset(
                     size.width * lampCenterFractionX.coerceIn(0.15f, 0.85f),
                     size.height * lampCenterFractionY
@@ -76,7 +81,7 @@ fun PaperCanvas(
                 drawRect(
                     brush = Brush.radialGradient(
                         0.0f to warmColor,
-                        0.45f to Color.Transparent,
+                        0.38f to Color.Transparent,
                         1.0f to darkSurround,
                         center = center,
                         radius = radius
@@ -84,7 +89,5 @@ fun PaperCanvas(
                 )
             }
         }
-
-        content()
     }
 }
